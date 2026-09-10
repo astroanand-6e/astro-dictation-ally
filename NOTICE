@@ -1,0 +1,42 @@
+# Attribution
+
+Astro (astro-dictation-ally) began as a fork of Handy
+(https://github.com/cjpais/Handy), Copyright (c) 2025 CJ Pais, MIT licensed.
+Handy's MIT text is preserved verbatim in LICENSE.handy.
+
+## What comes from Handy
+
+The Tauri application shell that Astro is built inside: the base settings UI,
+model download and management, the audio capture toolkit, tray and shortcut
+plumbing, and the Nix packaging. Roughly 160 files are unmodified upstream
+code; another ~60 are upstream files Astro modifies.
+
+## What is original to this project
+
+Written from scratch for Astro, with no upstream equivalent:
+
+- `server/` — the local model services: ASR (`asr/`), TTS (`tts/`),
+  speech-to-speech (`s2s/`), vision-language (`vlm/`), the agent-loop harness
+  (`harness/`), element resolution (`element_resolution/`), and fine-tuning
+  and dataset scaffolding.
+- `eval/` — the code-switch benchmark: corpus triage, scoring with a
+  code-switch-aware orthography policy, the read-aloud elicitation harness,
+  and the results dashboard.
+- `docs/` — the T-0xx research and design record.
+- The CUA (computer-use agent) stack: `cua-driver`, the Rust turn loop with
+  retry/backoff and token budgeting, the tool-call parser, the visual
+  protocol, and native ScreenCaptureKit + AXUIElement capture.
+- The chat, avatar, and harness surfaces (`src/chat`, `src/avatar`,
+  `src/harness`) and their Rust windows and clients.
+
+## Retained upstream identifiers
+
+Some internal names still read `handy` on purpose. They key persistent local
+state, and renaming them would orphan an existing install:
+
+- `lib.rs` settings store `file_name: "handy"` — renaming resets user settings.
+- `resources/handy.png` — tray asset filename.
+- `handy_app_lib` crate name and the nix `pname`/`mainProgram`.
+- `avatar.rs` matches both "astro" and "handy" process names for compatibility.
+
+Renaming these is a deliberate migration, not a cleanup. See docs/PROVENANCE.md.

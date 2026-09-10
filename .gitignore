@@ -1,0 +1,78 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+package-lock.json
+
+node_modules
+dist
+dist-ssr
+*.local
+*.local.*
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+.claude/
+
+/target/
+recording_*
+.crush/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
+.direnv
+.envrc
+
+# Nix build output
+result
+
+# Python bytecode (scripts/)
+__pycache__/
+
+# graphify knowledge-graph output (regenerable tool artifact)
+graphify-out/
+
+# Original Handy tray art, kept locally for reference
+src-tauri/resources/.handy-tray-backup/
+
+# ASR server virtualenv, created by server/setup.sh
+server/.venv/
+server/**/__pycache__/
+
+# Read-aloud corpus audio (T-028) — self-recorded voice, does not sync via
+# git, same policy as wispr-local's record_corpus.py corpus audio.
+# manifest.jsonl is metadata only (reference text + hashes, no audio) and IS
+# committed, same as the e1 filled worksheet.
+eval/readaloud/audio/
+
+# Build artifact: cua-driver binary (produced by build, not source)
+src-tauri/resources/cua-driver/cua-driver
+
+# Downloaded eval datasets (FLEURS etc.) - redownloadable, not source
+eval/data/
+
+# --- astro-dictation-ally ---
+# Computer-use driver binary: build output, not source
+src-tauri/resources/cua-driver/cua-driver
+# Downloaded eval datasets (FLEURS etc.) - redownloadable
+eval/data/
+# Python service venv
+server/.venv/
+server/**/__pycache__/

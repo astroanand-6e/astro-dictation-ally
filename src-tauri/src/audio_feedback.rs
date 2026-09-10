@@ -1,0 +1,192 @@
+use crate::settings::SoundTheme;
+use crate::settings::{self, AppSettings};
+use cpal::traits::{DeviceTrait, HostTrait};
+use log::{debug, error, warn};
+use rodio::OutputStreamBuilder;
+use std::fs::File;
+use std::io::BufReader;
+use std::path::{Path, PathBuf};
+use std::thread;
+use tauri::{AppHandle, Manager};
+
+pub enum SoundType {
+    Start,
+    Stop,
+}
+
+fn resolve_sound_path(
+    app: &AppHandle,
+    settings: &AppSettings,
+    sound_type: SoundType,
+) -> Option<PathBuf> {
+    let sound_file = get_sound_path(settings, sound_type);
+    let base_dir = get_sound_base_dir(settings);
+    match base_dir {
+        tauri::path::BaseDirectory::AppData => {
+            crate::portable::resolve_app_data(app, &sound_file).ok()
+        }
+        _ => app.path().resolve(&sound_file, base_dir).ok(),
+    }
+}
+
+fn get_sound_path(settings: &AppSettings, sound_type: SoundType) -> String {
+    match (settings.sound_theme, sound_type) {
+        (SoundTheme::Custom, SoundType::Start) => "custom_start.wav".to_string(),
+        (SoundTheme::Custom, SoundType::Stop) => "custom_stop.wav".to_string(),
+        (_, SoundType::Start) => settings.sound_theme.to_start_path(),
+        (_, SoundType::Stop) => settings.sound_theme.to_stop_path(),
+    }
+}
+
+fn get_sound_base_dir(settings: &AppSettings) -> tauri::path::BaseDirectory {
+    match settings.sound_theme {
+        SoundTheme::Custom => tauri::path::BaseDirectory::AppData,
+        _ => tauri::path::BaseDirectory::Resource,
+    }
+}
+
+pub fn play_feedback_sound(app: &AppHandle, sound_type: SoundType) {
+    let settings = settings::get_settings(app);
+    if !settings.audio_feedback {
+        return;
+    }
+    if let Some(path) = resolve_sound_path(app, &settings, sound_type) {
+        play_sound_async(app, path);
+    }
+}
+
+pub fn play_feedback_sound_blocking(app: &AppHandle, sound_type: SoundType) {
+    let settings = settings::get_settings(app);
+    if !settings.audio_feedback {
+        return;
+    }
+    if let Some(path) = resolve_sound_path(app, &settings, sound_type) {
+        play_sound_blocking(app, &path);
+    }
+}
+
+pub fn play_test_sound(app: &AppHandle, sound_type: SoundType) {
+    let settings = settings::get_settings(app);
+    if let Some(path) = resolve_sound_path(app, &settings, sound_type) {
+        play_sound_blocking(app, &path);
+    }
+}
+
+fn play_sound_async(app: &AppHandle, path: PathBuf) {
+    let app_handle = app.clone();
+    thread::spawn(move || {
+        if let Err(e) = play_sound_at_path(&app_handle, path.as_path()) {
+            error!("Failed to play sound '{}': {}", path.display(), e);
+        }
+    });
+}
+
+fn play_sound_blocking(app: &AppHandle, path: &Path) {
+    if let Err(e) = play_sound_at_path(app, path) {
+        error!("Failed to play sound '{}': {}", path.display(), e);
+    }
+}
+
+fn play_sound_at_path(app: &AppHandle, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let settings = settings::get_settings(app);
+    let volume = settings.audio_feedback_volume;
+    let selected_device = settings.selected_output_device.clone();
+    play_audio_file(path, selected_device, volume)
+}
+
+/// Opens a stream on the user's chosen output device, falling back to the
+/// system default when that device is gone (unplugged headphones, a
+/// disconnected dock). Shared by file playback and raw-PCM playback so both
+/// honour the same device setting.
+fn open_output_stream(
+    selected_device: Option<String>,
+) -> Result<rodio::OutputStream, Box<dyn std::error::Error>> {
+    let stream_builder = if let Some(device_name) = selected_device {
+        if device_name == "Default" {
+            debug!("Using default device");
+            OutputStreamBuilder::from_default_device()?
+        } else {
+            let host = crate::audio_toolkit::get_cpal_host();
+            let devices = host.output_devices()?;
+
+            let mut found_device = None;
+            for device in devices {
+                if device.name()? == device_name {
+                    found_device = Some(device);
+                    break;
+                }
+            }
+
+            match found_device {
+                Some(device) => OutputStreamBuilder::from_device(device)?,
+                None => {
+                    warn!("Device '{}' not found, using default device", device_name);
+                    OutputStreamBuilder::from_default_device()?
+                }
+            }
+        }
+    } else {
+        debug!("Using default device");
+        OutputStreamBuilder::from_default_device()?
+    };
+
+    Ok(stream_builder.open_stream()?)
+}
+
+fn play_audio_file(
+    path: &std::path::Path,
+    selected_device: Option<String>,
+    volume: f32,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let stream_handle = open_output_stream(selected_device)?;
+    let mixer = stream_handle.mixer();
+
+    let file = File::open(path)?;
+    let buf_reader = BufReader::new(file);
+
+    let sink = rodio::play(mixer, buf_reader)?;
+    sink.set_volume(volume);
+    sink.sleep_until_end();
+
+    Ok(())
+}
+
+/// Plays raw little-endian 16-bit PCM and blocks until it finishes.
+///
+/// This is what the TTS server returns (`managers::tts_client::Synthesis`),
+/// which is why this exists alongside `play_audio_file`: synthesized speech
+/// arrives as bare samples with no container, and writing it to a temp WAV
+/// just to hand rodio a decoder would add a filesystem round trip to every
+/// spoken reply.
+///
+/// Odd trailing bytes are dropped rather than treated as an error — a
+/// truncated final sample is 1/24000th of a second of audio, not a reason to
+/// refuse to speak.
+pub fn play_pcm16_blocking(
+    app: &AppHandle,
+    pcm: &[u8],
+    sample_rate: u32,
+    channels: u16,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let settings = settings::get_settings(app);
+    let stream_handle = open_output_stream(settings.selected_output_device.clone())?;
+
+    let samples: Vec<f32> = pcm
+        .chunks_exact(2)
+        .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+        .collect();
+    if samples.is_empty() {
+        return Ok(());
+    }
+
+    let sink = rodio::Sink::connect_new(stream_handle.mixer());
+    sink.set_volume(settings.audio_feedback_volume);
+    sink.append(rodio::buffer::SamplesBuffer::new(
+        channels,
+        sample_rate,
+        samples,
+    ));
+    sink.sleep_until_end();
+
+    Ok(())
+}
