@@ -71,6 +71,20 @@ cd eval && python -m pip install -r requirements.txt
 python score.py --help
 ```
 
+## Branches
+
+| Branch | Role |
+|---|---|
+| `main` | **Production.** Protected: no direct pushes, PR with green CI required. Tagged releases cut from here. |
+| `dev` | **Default.** Day-to-day integration branch; feature branches merge here. |
+
+Feature work branches off `dev` and merges back into `dev`. Promote to
+production by opening a PR from `dev` into `main` once CI is green:
+
+```bash
+gh pr create --base main --head dev --title "Release: <summary>"
+```
+
 ## Documentation
 
 [docs/README.md](docs/README.md) indexes the full design and research record,

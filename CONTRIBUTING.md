@@ -201,17 +201,18 @@ Community feedback is essential to keeping Handy the best it can be for everyone
    - `test:` for test additions/changes
    - `chore:` for maintenance tasks
 
-5. **Keep your fork updated**:
+5. **Keep your branch current with `dev`**:
 
    ```bash
-   git fetch upstream
-   git rebase upstream/main
+   git fetch origin
+   git rebase origin/dev
    ```
 
-6. **Push to your fork**:
+6. **Push and open a PR into `dev`**:
 
    ```bash
-   git push origin feature/your-feature-name
+   git push -u origin feature/your-feature-name
+   gh pr create --base dev
    ```
 
 7. **Create a Pull Request**:
