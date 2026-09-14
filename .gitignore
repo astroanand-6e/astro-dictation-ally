@@ -76,3 +76,10 @@ eval/data/
 # Python service venv
 server/.venv/
 server/**/__pycache__/
+
+# Local-only agent/session scratch. These stay tracked for collaborators;
+# skip-worktree keeps local edits out of commits. Re-enable tracking with:
+#   git update-index --no-skip-worktree AGENTS.md CLAUDE.md HANDOFF.md
+AGENTS.md
+CLAUDE.md
+HANDOFF.md
