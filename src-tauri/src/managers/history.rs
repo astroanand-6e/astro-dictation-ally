@@ -18,11 +18,10 @@ use tauri_specta::Event;
 /// converts the old _sqlx_migrations table tracking to the user_version pragma,
 /// ensuring migrations don't re-run on existing databases.
 ///
-/// `pub(crate)` so `agent_store.rs` can build on top of this exact sequence:
-/// it shares this same SQLite file (`history.db`) and extends this list with
-/// its own tables rather than opening a second migrated database. Because
-/// `rusqlite_migration` only executes migrations at indices >= the file's
-/// current `user_version`, appending never re-runs (or re-hashes) these.
+/// Only ever the first four entries of the sequence; see [`build_migrations`]
+/// for the whole of it. Because `rusqlite_migration` only executes migrations
+/// at indices >= the file's current `user_version`, appending never re-runs
+/// (or re-hashes) these.
 pub(crate) static MIGRATIONS: &[M] = &[
     M::up(
         "CREATE TABLE IF NOT EXISTS transcription_history (
@@ -39,19 +38,17 @@ pub(crate) static MIGRATIONS: &[M] = &[
     M::up("ALTER TABLE transcription_history ADD COLUMN post_process_requested BOOLEAN NOT NULL DEFAULT 0;"),
 ];
 
-/// Migrations for `transcription_history` added *after* `agent_store` already
-/// existed, and therefore appended to the end of the combined list rather than
-/// to [`MIGRATIONS`].
+/// Migrations for `transcription_history` added *after* the (now retired)
+/// agent-store tables already existed, and therefore appended to the end of
+/// the combined list rather than to [`MIGRATIONS`].
 ///
 /// **Do not move these into `MIGRATIONS`.** `rusqlite_migration` addresses
 /// migrations by position and only runs those at an index >= the file's
 /// `user_version`. Every existing install is already at
-/// `MIGRATIONS.len() + AGENT_STORE_MIGRATIONS.len()`, so inserting an entry in
-/// the middle would renumber the agent-store migrations onto indices that are
-/// already recorded as applied: the new `ALTER` would silently never run, and
-/// the (idempotent `IF NOT EXISTS`) agent-store statements would re-run in its
-/// place — a schema change that appears to succeed and does nothing. Growth is
-/// append-only at the tail, forever.
+/// `MIGRATIONS.len() + RETIRED_AGENT_MIGRATIONS.len()`, so inserting an entry
+/// in the middle would renumber the retired slots onto indices that are
+/// already recorded as applied: the new `ALTER` would silently never run.
+/// Growth is append-only at the tail, forever.
 pub(crate) static LATE_MIGRATIONS: &[M] = &[
     // Transcription provenance. Nullable with no default, deliberately: the
     // ~631 rows recorded before this migration were produced by an unknown
@@ -124,6 +121,47 @@ pub(crate) static LATE_MIGRATIONS: &[M] = &[
          );",
     ),
 ];
+
+/// Placeholders holding indices 5, 6 and 7, where `agent_store.rs` once
+/// created the `agent_sessions` / `agent_messages` / `agent_model_usage`
+/// tables for the computer-use agent.
+///
+/// The agent is gone, but these three slots cannot be: `rusqlite_migration`
+/// addresses migrations by position, every existing install already recorded
+/// `user_version = 9`, and [`LATE_MIGRATIONS`] sits at 8 and 9 behind them.
+/// Deleting these outright would slide 8 and 9 down onto indices already
+/// marked applied — the transcription-provenance and harness-spine tables
+/// would silently never be created on a fresh install. So the slots stay and
+/// do nothing; [`TAIL_MIGRATIONS`] removes the tables they used to make.
+static RETIRED_AGENT_MIGRATIONS: &[M] = &[
+    M::up("SELECT 1;"),
+    M::up("SELECT 1;"),
+    M::up("SELECT 1;"),
+];
+
+/// Index 10: drop the retired computer-use agent tables.
+///
+/// This is what makes a fresh database and a migrated one converge on the
+/// same schema. A fresh database never creates the tables (the slots above
+/// are no-ops) and these `DROP`s find nothing; a database already at
+/// `user_version = 9` still has all three, and this removes them. Both end
+/// with the dictation schema and nothing else.
+static TAIL_MIGRATIONS: &[M] = &[M::up(
+    "DROP TABLE IF EXISTS agent_model_usage;
+     DROP TABLE IF EXISTS agent_messages;
+     DROP TABLE IF EXISTS agent_sessions;",
+)];
+
+/// The full migration sequence for `history.db`, in the only order that is
+/// valid: the original four, the three retired agent slots, the two late
+/// additions, then anything new at the tail. Append-only, forever.
+pub(crate) fn build_migrations() -> Migrations<'static> {
+    let mut all: Vec<M> = MIGRATIONS.to_vec();
+    all.extend(RETIRED_AGENT_MIGRATIONS.to_vec());
+    all.extend(LATE_MIGRATIONS.to_vec());
+    all.extend(TAIL_MIGRATIONS.to_vec());
+    Migrations::new(all)
+}
 
 /// Where a captured `edits` row came from — the four capture paths named in
 /// `docs/CORPUS-PLAN.md` §3.1. Stored in the `source` column as this exact
@@ -282,15 +320,12 @@ impl HistoryManager {
         // tauri-plugin-sql used _sqlx_migrations table, rusqlite_migration uses user_version pragma
         self.migrate_from_tauri_plugin_sql(&conn)?;
 
-        // The combined list — history's migrations plus `agent_store`'s, which
-        // share this database file. Using only `MIGRATIONS` here is a
-        // second-launch crash: `agent_store` drives `user_version` past
-        // history's count, and on the next start `to_latest` sees a database
-        // ahead of the migrations it knows about and returns
-        // `DatabaseTooFarAhead` rather than no-opping, panicking on the
-        // `.expect` at the call site. Ordering the two managers is not enough:
-        // it only helps the first run, when the version is still low.
-        let migrations = crate::managers::agent_store::build_migrations();
+        // The full sequence, including the retired agent slots. Using only
+        // `MIGRATIONS` here is a second-launch crash: existing databases sit
+        // at `user_version = 9`, and `to_latest` would see a database ahead of
+        // the migrations it knows about and return `DatabaseTooFarAhead`
+        // rather than no-opping, panicking on the `.expect` at the call site.
+        let migrations = build_migrations();
 
         // Validate migrations in debug builds
         #[cfg(debug_assertions)]
@@ -995,7 +1030,7 @@ mod tests {
     }
 
     /// Reproduces an existing, populated install upgrading forward: history's
-    /// migrations plus `agent_store`'s plus the pre-migration-8 `LATE_MIGRATIONS`
+    /// migrations plus the retired agent slots plus the pre-migration-8 `LATE_MIGRATIONS`
     /// (i.e. everything up to and including the provenance columns, but not
     /// yet the edits tables), with a real transcription row already in place —
     /// then applies the full, current combined list on top.
@@ -1007,10 +1042,10 @@ mod tests {
     fn migration_8_reaches_an_already_migrated_database() {
         let mut conn = Connection::open_in_memory().expect("open in-memory db");
 
-        // Simulate a database that predates migration 8: history + agent_store
+        // Simulate a database that predates migration 8: history + retired agent slots
         // + only the first LATE_MIGRATIONS entry (provenance columns).
         let mut pre_migration_8: Vec<M> = MIGRATIONS.to_vec();
-        pre_migration_8.extend(crate::managers::agent_store::agent_store_migrations_for_test());
+        pre_migration_8.extend(RETIRED_AGENT_MIGRATIONS.to_vec());
         pre_migration_8.push(LATE_MIGRATIONS[0].clone());
         rusqlite_migration::Migrations::new(pre_migration_8)
             .to_latest(&mut conn)
@@ -1025,7 +1060,7 @@ mod tests {
         .expect("insert a pre-migration-8 row");
 
         // Upgrade: the full, current combined list (includes migration 8).
-        let migrations = crate::managers::agent_store::build_migrations();
+        let migrations = build_migrations();
         migrations
             .to_latest(&mut conn)
             .expect("migration 8 applies to an already-migrated, populated database");
@@ -1060,14 +1095,14 @@ mod tests {
 
         // Running the combined list again (as every subsequent launch does)
         // must no-op rather than error.
-        crate::managers::agent_store::build_migrations()
+        build_migrations()
             .to_latest(&mut conn)
             .expect("combined list must no-op on an already-migrated database");
     }
 
     fn setup_conn_with_migrations() -> Connection {
         let mut conn = Connection::open_in_memory().expect("open in-memory db");
-        crate::managers::agent_store::build_migrations()
+        build_migrations()
             .to_latest(&mut conn)
             .expect("run migrations");
         conn
