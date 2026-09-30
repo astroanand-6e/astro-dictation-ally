@@ -2259,6 +2259,16 @@ mod tests {
     }
 
     #[test]
+    fn post_process_returns_one_transcript_unchanged_for_default_settings() {
+        let settings = AppSettings::default();
+        for utterance in ["Kem chho majama", "mare kaale savar vehla nikalvu chhe"] {
+            let out = post_process_transcription_text(utterance.to_string(), &settings, false);
+            assert_eq!(out, utterance);
+            assert_eq!(out.matches(utterance).count(), 1);
+        }
+    }
+
+    #[test]
     fn normal_hosts_preserve_every_transcribe_accelerator_setting() {
         for setting in [
             TranscribeAcceleratorSetting::Auto,
