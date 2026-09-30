@@ -37,9 +37,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from elicitation_script import read_prompts  # noqa: E402
 
-SCRIPT_PATH = "/Users/anand/Desktop/Organized Vault/elicitation-script.md"
+SCRIPT_PATH = str(Path.home() / "Desktop/Organized Vault/elicitation-script.md")
 RECORDINGS_DIR = Path(
-    "/Users/anand/Library/Application Support/com.anand.astro/recordings"
+    Path.home() / "Library/Application Support/com.anand.astro/recordings"
 )
 
 # Session window: first row's take at 12:12:25, last row's take at 12:28:21
