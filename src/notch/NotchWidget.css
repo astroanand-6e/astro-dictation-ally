@@ -1,0 +1,183 @@
+@import "../styles/theme.css";
+
+:root {
+  --n-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Pure black so the pill reads as an extension of the physical notch
+     housing rather than a floating card — on non-notch Macs/external
+     displays this still renders as a small black status pill (see
+     docs/UI-REDESIGN.md §3 "non-notch fallback"). */
+  --n-surface: #000000;
+  --n-accent: var(--color-logo-primary);
+  --n-text: #f4f4f4;
+  --n-muted: #9a9a9a;
+
+  /* Idle width intentionally close to a 14"/16" MacBook Pro notch's own
+     footprint (~170-190 logical px) so it reads as "the notch, slightly
+     extended" rather than a separate floating widget. Working states grow
+     from there — never shrink smaller than the physical notch. */
+  --n-idle-w: 180px;
+  --n-idle-h: 32px;
+  --n-active-h: 36px;
+  --n-work-w: 220px;
+  --n-agent-w: 240px;
+}
+
+.notch-stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Flush to the top edge — the host window is expected to be anchored at
+     the screen's notch position (y=0), see docs/UI-REDESIGN.md §3. */
+  justify-content: flex-start;
+  font-family: var(--n-font);
+}
+
+.notch-pill {
+  background: var(--n-surface);
+  border-radius: 0 0 14px 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.notch-pill--idle {
+  width: var(--n-idle-w);
+  height: var(--n-idle-h);
+}
+
+.notch-pill--recording {
+  width: var(--n-work-w);
+  height: var(--n-active-h);
+}
+
+.notch-pill--working {
+  width: var(--n-work-w);
+  height: var(--n-active-h);
+}
+
+.notch-pill--agent {
+  width: var(--n-agent-w);
+  height: var(--n-active-h);
+}
+
+.notch-row {
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.notch-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--n-accent);
+  flex: none;
+  animation: notch-dot-pulse 1.9s infinite;
+  justify-self: start;
+}
+@keyframes notch-dot-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--n-accent) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+.notch-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 14px;
+}
+.notch-wave i {
+  width: 3px;
+  min-height: 2px;
+  max-height: 12px;
+  border-radius: 2px;
+  background: var(--n-accent);
+  transition: height 80ms linear;
+}
+
+.notch-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--n-text) 15%, transparent);
+  border-top-color: var(--n-accent);
+  animation: notch-spin 0.7s linear infinite;
+  flex: none;
+  justify-self: start;
+}
+@keyframes notch-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.notch-label {
+  font-size: 11px;
+  color: var(--n-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.notch-cancel {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex: none;
+  padding: 0;
+  border: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--n-muted);
+  background: color-mix(in srgb, var(--n-text) 10%, transparent);
+  cursor: pointer;
+  justify-self: end;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.notch-cancel svg {
+  width: 8px;
+  height: 8px;
+  display: block;
+}
+.notch-cancel:hover {
+  background: color-mix(in srgb, var(--n-accent) 30%, transparent);
+  color: var(--n-text);
+}
+
+.notch-transcript {
+  margin-top: 6px;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--n-surface) 92%, transparent);
+  color: var(--n-text);
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
