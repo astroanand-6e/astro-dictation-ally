@@ -9,6 +9,9 @@ lerna-debug.log*
 
 package-lock.json
 
+# Rasterised icon output -- regenerate with assets/brand/scripts/render-icons.sh
+assets/brand/build/
+
 node_modules
 dist
 dist-ssr
