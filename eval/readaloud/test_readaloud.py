@@ -17,9 +17,33 @@ EVAL = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, EVAL)
 
+
+def _load_sibling(name):
+    """Import a module sitting next to this test file, under a name unique to
+    this directory.
+
+    `eval/e1/` and `eval/readaloud/` both contain a `to_evalset.py`. Neither
+    directory is a package, so a bare `import to_evalset` registers whichever
+    one is collected first in `sys.modules` under that single top-level name --
+    and the second test file then silently gets the first file's module. Under
+    `pytest eval` that surfaced as `module 'to_evalset' has no attribute
+    'build'`. Loading by path under a qualified name keeps the two distinct.
+    """
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        f"{os.path.basename(HERE)}_{name}", os.path.join(HERE, f"{name}.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 from elicitation_script import read_prompts  # noqa: E402
 from tags import derive_tags  # noqa: E402
-import to_evalset  # noqa: E402
+
+to_evalset = _load_sibling("to_evalset")
 import score  # noqa: E402
 import speaker_split  # noqa: E402
 from speaker_split import SPEAKERS, compute_split  # noqa: E402

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Concept 1: Sealed Loop. A ring with one gap, plugged by a single
+       solid dot. Everything that enters the loop stays inside it. -->
+  <circle cx="50" cy="50" r="34" fill="none" stroke="#12142B" stroke-width="14"/>
+  <circle cx="50" cy="16.5" r="9.5" fill="#12142B"/>
+</svg>

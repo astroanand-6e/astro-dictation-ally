@@ -13,8 +13,15 @@ from importlib import import_module
 
 from .base import ASRAdapter
 
+# `"astro"` is the default the server falls back to when WISPR_HTTP_BACKEND is
+# unset (serve_http.py), so it MUST stay pointed at the same model that
+# `server/setup.sh` primes and that `HttpAsrBackend.hf_repo_id` in
+# src-tauri/src/settings.rs advertises: the 4.8 GB code-switch model. It was
+# briefly aliased to the 12B AEON research model, which nothing downloads on a
+# fresh machine -- the server then blocked on an unprimed multi-gigabyte
+# download inside its startup hook and never became healthy.
 BACKENDS = {
-    "astro": (".gemma_backend", "Gemma12BAeonAdapter"),
+    "astro": (".gemma_backend", "AstroGemmaAdapter"),
     "astro-12b": (".gemma_backend", "Gemma12BAeonAdapter"),
     "astro-gemma": (".gemma_backend", "Gemma12BAeonAdapter"),
     "astro-7b": (".gemma_backend", "AstroGemmaAdapter"),

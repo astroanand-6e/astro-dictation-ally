@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Presentation-only mockup of how macOS's auto-applied mask will crop
+       the master above. NOT used to generate the actual .icns: iconutil
+       takes the plain square master and the OS masks it at draw time. -->
+  <defs>
+    <clipPath id="squircle">
+      <rect width="1024" height="1024" rx="230" ry="230"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="#12142B"/>
+    <circle cx="512" cy="512" r="230" fill="none" stroke="#F7F8FC" stroke-width="70"/>
+    <circle cx="512" cy="282" r="62" fill="#F2B84B"/>
+  </g>
+</svg>

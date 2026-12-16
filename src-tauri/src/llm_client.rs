@@ -145,7 +145,9 @@ fn build_headers(provider: &PostProcessProvider, api_key: &str) -> Result<Header
     );
     headers.insert(
         USER_AGENT,
-        HeaderValue::from_static("Astro/0.2 (+https://github.com/astroanand-6e/astro-dictation-ally)"),
+        HeaderValue::from_static(
+            "Astro/0.2 (+https://github.com/astroanand-6e/astro-dictation-ally)",
+        ),
     );
     headers.insert("X-Title", HeaderValue::from_static("Astro"));
 

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Glyph alone, ink-on-transparent, for use outside the app-icon
+       context (docs, favicons, in-app marks on a light surface). -->
+  <circle cx="50" cy="50" r="34" fill="none" stroke="#12142B" stroke-width="14"/>
+  <circle cx="50" cy="16.5" r="9.5" fill="#12142B"/>
+</svg>

@@ -9,6 +9,9 @@ lerna-debug.log*
 
 package-lock.json
 
+# Rasterised icon output -- regenerate with assets/brand/scripts/render-icons.sh
+assets/brand/build/
+
 node_modules
 dist
 dist-ssr
@@ -61,6 +64,7 @@ server/**/__pycache__/
 # manifest.jsonl is metadata only (reference text + hashes, no audio) and IS
 # committed, same as the e1 filled worksheet.
 eval/readaloud/audio/
+eval/readaloud/session_*/audio/
 
 # Build artifact: cua-driver binary (produced by build, not source)
 src-tauri/resources/cua-driver/cua-driver
@@ -76,3 +80,10 @@ eval/data/
 # Python service venv
 server/.venv/
 server/**/__pycache__/
+
+# Local-only agent/session scratch. These stay tracked for collaborators;
+# skip-worktree keeps local edits out of commits. Re-enable tracking with:
+#   git update-index --no-skip-worktree AGENTS.md CLAUDE.md HANDOFF.md
+AGENTS.md
+CLAUDE.md
+HANDOFF.md

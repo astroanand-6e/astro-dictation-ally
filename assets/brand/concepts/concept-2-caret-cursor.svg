@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Concept 2 (recommended): Caret into Cursor. A text-insertion caret
+       (dictation's output) resolves into a pointer arrow (computer-use's
+       output) as one continuous mark: the two things Astro actually does,
+       drawn as a single glyph instead of two icons side by side. -->
+  <rect x="24" y="18" width="22" height="8" rx="3" fill="#12142B"/>
+  <rect x="31" y="18" width="8" height="34" fill="#12142B"/>
+  <path d="M 35 50
+           L 35 90
+           L 45.5 79.5
+           L 54 95
+           L 62.5 90.5
+           L 54 75
+           L 65 75
+           Z"
+        fill="#12142B"/>
+</svg>

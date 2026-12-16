@@ -1,6 +1,6 @@
-# Contributing to Handy
+# Contributing to Astro
 
-Thank you for your interest in contributing to Handy! This guide will help you get started with contributing to this open source speech-to-text application.
+Thank you for your interest in contributing to Astro! This guide will help you get started with this local-first dictation and computer-use application.
 
 ## ⚠️ Feature Freeze
 
@@ -158,9 +158,9 @@ We use GitHub Discussions for feature requests rather than issues. This keeps is
    - Gather community feedback first via [Discussions](https://github.com/cjpais/Handy/discussions)
    - Link to that discussion in your PR
 
-3. **Get community feedback for features** - PRs with demonstrated community interest are **much more likely to be merged**. Start a discussion, get feedback, and link to it in your PR. This helps ensure Handy stays focused and useful for the most people without becoming bloated.
+3. **Get community feedback for features** - PRs with demonstrated community interest are **much more likely to be merged**. Start a discussion, get feedback, and link to it in your PR. This helps ensure Astro stays focused and useful for the most people without becoming bloated.
 
-Community feedback is essential to keeping Handy the best it can be for everyone. It helps prioritize what matters most and prevents feature creep.
+Community feedback is essential to keeping Astro the best it can be for everyone. It helps prioritize what matters most and prevents feature creep.
 
 ### Development Workflow
 

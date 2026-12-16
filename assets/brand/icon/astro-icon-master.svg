@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- macOS app-icon master. Full-bleed square; macOS applies its own
+       continuous-corner mask at render time (see README): the glyph
+       below sits well inside the safe area so that mask never clips it. -->
+  <rect width="1024" height="1024" fill="#12142B"/>
+  <circle cx="512" cy="512" r="230" fill="none" stroke="#F7F8FC" stroke-width="70"/>
+  <circle cx="512" cy="282" r="62" fill="#F2B84B"/>
+</svg>

@@ -17,7 +17,7 @@ export default defineConfig(async () => ({
     },
   },
 
-  // Multiple entry points for main app, overlay, harness, avatar, and chat
+  // Multiple entry points for main app, overlay, harness, avatar, chat, and notch
   build: {
     rollupOptions: {
       input: {
@@ -26,6 +26,7 @@ export default defineConfig(async () => ({
         harness: resolve(__dirname, "src/harness/index.html"),
         avatar: resolve(__dirname, "src/avatar/index.html"),
         chat: resolve(__dirname, "src/chat/index.html"),
+        notch: resolve(__dirname, "src/notch/index.html"),
       },
     },
   },
